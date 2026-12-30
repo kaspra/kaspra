@@ -4,6 +4,7 @@ import { archiveYears, atomicWrite, datesInYear, loadYear, saveYear, type Day } 
 
 const START = '<!-- archived-contributions:start -->';
 const END = '<!-- archived-contributions:end -->';
+const FIRST_DISPLAY_YEAR = 2024;
 const COLORS = ['#ebedf0', '#9be9a8', '#40c463', '#30a14e', '#216e39'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -61,11 +62,11 @@ ${COLORS.map((color, index) => `<rect x="${625 + index * 15}" y="220" width="10"
 
 function emptyHeatmap(): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="780" height="100" viewBox="0 0 780 100" role="img" aria-labelledby="title description">
-<title id="title">Archived contribution history — no backup yet</title>
-<desc id="description">Run npm run fetch locally with a GitHub token to generate year-wise archived contribution heatmaps.</desc>
+<title id="title">Archived contribution history — no years to display</title>
+<desc id="description">Year-wise archived contribution history from ${FIRST_DISPLAY_YEAR} onward.</desc>
 <rect x="0.5" y="0.5" width="779" height="99" rx="8" fill="#ffffff" stroke="#d0d7de"/>
 <text x="20" y="35" font-family="sans-serif" font-size="18" fill="#24292f">Archived contribution history</text>
-<text x="20" y="65" font-family="sans-serif" font-size="13" fill="#57606a">No backup yet. Run npm run fetch locally to archive genuine GitHub contribution counts.</text>
+<text x="20" y="65" font-family="sans-serif" font-size="13" fill="#57606a">No archived contribution history available from ${FIRST_DISPLAY_YEAR} onward.</text>
 </svg>\n`;
 }
 
@@ -93,11 +94,13 @@ export async function generate(root: string): Promise<void> {
     // Also restores a missing/lowered portable file from immutable local snapshots.
     await saveYear(root, year, days);
     await atomicWrite(join(root, 'assets', 'contributions', `${year}.svg`), renderYear(year, days));
-    sections.push(`### ${year}\n\n![${year} archived contribution history](assets/contributions/${year}.svg)`);
+    if (year >= FIRST_DISPLAY_YEAR) {
+      sections.push(`<details${sections.length === 0 ? ' open' : ''}>\n<summary>${year}</summary>\n\n![${year} archived contribution history](assets/contributions/${year}.svg)\n\n</details>`);
+    }
   }
   if (!sections.length) {
     await atomicWrite(join(root, 'assets', 'contributions', 'empty.svg'), emptyHeatmap());
-    sections.push('![Archived contribution history — no backup yet](assets/contributions/empty.svg)');
+    sections.push('![Archived contribution history — no years to display](assets/contributions/empty.svg)');
   }
   await atomicWrite(readmePath, replaceReadmeSection(readme, sections.join('\n\n')));
 }

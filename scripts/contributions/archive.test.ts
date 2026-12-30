@@ -185,20 +185,27 @@ test('year statistics and SVG distinguish unarchived dates from zero-count days'
   assert.equal((svg.match(/<rect x=/g) ?? []).length, 372); // 366 days + card + 5 legend cells
 });
 
-test('offline generation restores data and embeds descending year images without changing profile text', async t => {
+test('offline generation restores data and displays expandable years from 2024 onward without changing profile text', async t => {
   const root = await fixture(t);
   const readme = '# Existing profile\n\n<!-- archived-contributions:start -->\nold\n<!-- archived-contributions:end -->\n\nSetup stays.\n';
   await writeFile(join(root, 'README.md'), readme);
   await saveYear(root, 2024, original);
+  await saveYear(root, 2025, [{ date: '2025-01-01', count: 3 }]);
   await saveYear(root, 2023, [{ date: '2023-01-01', count: 2 }]);
   await rm(join(root, 'contributions', '2024.json'));
   await generate(root);
   const generated = await readFile(join(root, 'README.md'), 'utf8');
   assert.ok(generated.startsWith('# Existing profile\n'));
   assert.ok(generated.endsWith('\n\nSetup stays.\n'));
-  assert.ok(generated.indexOf('### 2024') < generated.indexOf('### 2023'));
+  assert.match(generated, /<details open>\n<summary>2025<\/summary>/);
+  assert.match(generated, /<details>\n<summary>2024<\/summary>/);
+  assert.ok(generated.indexOf('<summary>2025</summary>') < generated.indexOf('<summary>2024</summary>'));
+  assert.equal((generated.match(/<details open>/g) ?? []).length, 1);
+  assert.doesNotMatch(generated, /2023/);
   assert.match(generated, /assets\/contributions\/2024.svg/);
   assert.equal(await readFile(join(root, 'contributions', '2024.json'), 'utf8'), serialize(original));
+  assert.deepEqual(await loadYear(root, 2023), [{ date: '2023-01-01', count: 2 }]);
+  assert.match(await readFile(join(root, 'assets', 'contributions', '2023.svg'), 'utf8'), /2023 archived contribution history/);
   await generate(root);
   assert.equal(await readFile(join(root, 'README.md'), 'utf8'), generated);
 });
@@ -208,7 +215,22 @@ test('an empty archive generates an honest placeholder without inventing contrib
   await writeFile(join(root, 'README.md'), '<!-- archived-contributions:start -->\n<!-- archived-contributions:end -->\n');
   await generate(root);
   assert.deepEqual(await archiveYears(root), []);
-  assert.match(await readFile(join(root, 'assets', 'contributions', 'empty.svg'), 'utf8'), /No backup yet/);
+  assert.match(await readFile(join(root, 'assets', 'contributions', 'empty.svg'), 'utf8'), /No archived contribution history available from 2024 onward/);
+});
+
+test('an archive containing only older years displays a public-facing placeholder and preserves history', async t => {
+  const root = await fixture(t);
+  await writeFile(join(root, 'README.md'), '<!-- archived-contributions:start -->\n<!-- archived-contributions:end -->\n');
+  const older = [{ date: '2023-01-01', count: 2 }];
+  await saveYear(root, 2023, older);
+  await generate(root);
+  const readme = await readFile(join(root, 'README.md'), 'utf8');
+  assert.match(readme, /assets\/contributions\/empty.svg/);
+  assert.doesNotMatch(readme, /2023|<details/);
+  const placeholder = await readFile(join(root, 'assets', 'contributions', 'empty.svg'), 'utf8');
+  assert.match(placeholder, /No archived contribution history available from 2024 onward/);
+  assert.doesNotMatch(placeholder, /npm|token|backup/i);
+  assert.deepEqual(await loadYear(root, 2023), older);
 });
 
 test('missing or duplicated README markers fail instead of overwriting the profile', () => {
