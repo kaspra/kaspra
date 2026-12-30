@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="100" viewBox="0 0 780 100" role="img" aria-labelledby="title description">
+<title id="title">Archived contribution history — no backup yet</title>
+<desc id="description">Run npm run fetch locally with a GitHub token to generate year-wise archived contribution heatmaps.</desc>
+<rect x="0.5" y="0.5" width="779" height="99" rx="8" fill="#ffffff" stroke="#d0d7de"/>
+<text x="20" y="35" font-family="sans-serif" font-size="18" fill="#24292f">Archived contribution history</text>
+<text x="20" y="65" font-family="sans-serif" font-size="13" fill="#57606a">No backup yet. Run npm run fetch locally to archive genuine GitHub contribution counts.</text>
+</svg>

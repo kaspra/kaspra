@@ -1,0 +1,22 @@
+{
+  "name": "kaspra-contribution-archive",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "contributionArchive": {
+    "username": "kaspra"
+  },
+  "scripts": {
+    "fetch": "node --env-file-if-exists=.env scripts/contributions/cli.ts fetch",
+    "update": "node --env-file-if-exists=.env scripts/contributions/cli.ts update",
+    "generate": "node scripts/contributions/cli.ts generate",
+    "test": "node --test scripts/contributions/*.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "~5.9.3"
+  }
+}
